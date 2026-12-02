@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useId } from "react";
 import { ElevationProfileChart } from "@/components/chart/ElevationProfileChart";
 import {
   IconArrowRight,
@@ -56,7 +56,7 @@ export function Step3OverviewTab({
   onExportGpx,
   onSwitchToStrategyTab,
 }: Step3OverviewTabProps) {
-  const reuploadRef = useRef<HTMLInputElement | null>(null);
+  const reuploadInputId = useId();
 
   let sunsetDistM: number | null = null;
   const sunsetParts = weather.sunsetClock.split(":");
@@ -120,17 +120,6 @@ export function Step3OverviewTab({
 
         {/* Cleanly Wrapped GPX Action Bar (never clips on 390px mobile) */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E5E2] bg-white p-3">
-          <input
-            ref={reuploadRef}
-            type="file"
-            accept=".gpx,application/gpx+xml,application/xml,text/xml"
-            className="sr-only"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) onUploadGpxFile(f);
-              e.target.value = "";
-            }}
-          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-[#161E19]">
               {metadata.sourceFileName}
@@ -140,14 +129,24 @@ export function Step3OverviewTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => reuploadRef.current?.click()}
-              className="inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-lg border border-[#8C948E] bg-white px-2.5 text-xs font-semibold text-[#161E19] hover:bg-[#F5F5F3]"
+            {/* Omit `accept` because Android SAF maps .gpx to application/octet-stream and greys out files when filtered */}
+            <input
+              id={reuploadInputId}
+              type="file"
+              className="peer sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onUploadGpxFile(f);
+                e.target.value = "";
+              }}
+            />
+            <label
+              htmlFor={reuploadInputId}
+              className="inline-flex min-h-[36px] items-center gap-1 whitespace-nowrap rounded-lg border border-[#8C948E] bg-white px-2.5 text-xs font-semibold text-[#161E19] hover:bg-[#F5F5F3] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1E6B3A]"
             >
               <IconUpload size={13} />
               Upload ulang GPX
-            </button>
+            </label>
             <button
               type="button"
               onClick={onExportGpx}

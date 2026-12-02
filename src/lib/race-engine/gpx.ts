@@ -449,7 +449,7 @@ export interface ParsedGpxResult {
 }
 
 function getTagValue(block: string, tag: string): string | undefined {
-  const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
+  const re = new RegExp(`<(?:\\w+:)?${tag}[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?${tag}>`, "i");
   const match = block.match(re);
   if (!match) return undefined;
   return match[1]
@@ -473,23 +473,29 @@ export function parseGpxXml(
   xmlText: string,
   discipline: RaceDiscipline = "trail"
 ): ParsedGpxResult {
-  if (!xmlText || !xmlText.includes("<gpx")) {
-    throw new Error("File tidak valid: tag root <gpx> tidak ditemukan.");
+  const cleanedXml = xmlText.replace(/^\uFEFF/, "");
+  if (!cleanedXml || !/<(?:\w+:)?gpx\b/i.test(cleanedXml)) {
+    throw new Error(
+      "File tidak valid: bukan format GPX (.gpx). Pastikan kamu memilih file rute berekstensi .gpx."
+    );
   }
 
-  const nameMatch = xmlText.match(/<trk>[\s\S]*?<name>([\s\S]*?)<\/name>/i) ??
-    xmlText.match(/<metadata>[\s\S]*?<name>([\s\S]*?)<\/name>/i);
+  const nameMatch =
+    cleanedXml.match(/<(?:\w+:)?trk\b[\s\S]*?<(?:\w+:)?name>([\s\S]*?)<\/(?:\w+:)?name>/i) ??
+    cleanedXml.match(/<(?:\w+:)?rte\b[\s\S]*?<(?:\w+:)?name>([\s\S]*?)<\/(?:\w+:)?name>/i) ??
+    cleanedXml.match(/<(?:\w+:)?metadata\b[\s\S]*?<(?:\w+:)?name>([\s\S]*?)<\/(?:\w+:)?name>/i);
   const routeName = nameMatch
     ? nameMatch[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").trim()
     : "Rute GPX";
 
   const rawPoints: Array<{ lat: number; lon: number; ele: number }> = [];
-  const ptRegex = /<(?:trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:trkpt|rtept)>)/gi;
+  const ptRegex =
+    /<(?:\w+:)?(trkpt|rtept)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?\1>)/gi;
   let m: RegExpExecArray | null;
 
-  while ((m = ptRegex.exec(xmlText)) !== null) {
-    const attrs = m[1];
-    const body = m[2] ?? "";
+  while ((m = ptRegex.exec(cleanedXml)) !== null) {
+    const attrs = m[2];
+    const body = m[3] ?? "";
     const lat = Number(getAttr(attrs, "lat"));
     const lon = Number(getAttr(attrs, "lon"));
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
@@ -503,8 +509,8 @@ export function parseGpxXml(
   }
 
   const waypoints: Array<{ name: string; lat: number; lon: number; desc?: string }> = [];
-  const wptRegex = /<wpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/wpt>)/gi;
-  while ((m = wptRegex.exec(xmlText)) !== null) {
+  const wptRegex = /<(?:\w+:)?wpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?wpt>)/gi;
+  while ((m = wptRegex.exec(cleanedXml)) !== null) {
     const attrs = m[1];
     const body = m[2] ?? "";
     const lat = Number(getAttr(attrs, "lat"));
