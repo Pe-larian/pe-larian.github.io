@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   IconAlert,
   IconArrowRight,
@@ -46,7 +46,7 @@ export function Step1SetupDrawer({
   onLoadSampleRoute,
   onNextStep,
 }: Step1SetupDrawerProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const [weightDraft, setWeightDraft] = useState(String(weightKg));
   const [cotDraft, setCotDraft] = useState(
@@ -120,16 +120,6 @@ export function Step1SetupDrawer({
           <span className="mb-1 block text-xs font-semibold text-[#161E19]">
             Upload rute GPX
           </span>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".gpx,application/gpx+xml,application/xml,text/xml"
-            className="sr-only"
-            onChange={(e) => {
-              handleFileChange(e.target.files);
-              e.target.value = "";
-            }}
-          />
 
           <div
             onDragOver={(e) => {
@@ -174,14 +164,25 @@ export function Step1SetupDrawer({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#8C948E] bg-white px-3 text-xs font-semibold text-[#161E19] hover:bg-[#ECEFED]"
-            >
-              <IconUpload size={15} />
-              Pilih GPX
-            </button>
+            <div>
+              {/* Omit `accept` because Android SAF maps .gpx to application/octet-stream and greys out files when filtered */}
+              <input
+                id={fileInputId}
+                type="file"
+                className="peer sr-only"
+                onChange={(e) => {
+                  handleFileChange(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <label
+                htmlFor={fileInputId}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#8C948E] bg-white px-3 text-xs font-semibold text-[#161E19] hover:bg-[#ECEFED] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1E6B3A]"
+              >
+                <IconUpload size={15} />
+                Pilih GPX
+              </label>
+            </div>
 
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               <span className="text-[11px] font-medium text-[#525C56]">Coba contoh:</span>

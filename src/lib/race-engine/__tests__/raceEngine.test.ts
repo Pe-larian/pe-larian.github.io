@@ -78,6 +78,22 @@ describe("GPX parser, cleaner & serializer", () => {
     const smoothTotals = computeElevationTotals(smoothed, false);
     expect(smoothTotals.gainM).toBeLessThan(rawTotals.gainM);
   });
+
+  it("parses GPX with UTF-8 BOM, XML namespace prefixes, and <rte>/<rtept> routes", () => {
+    const namespacedGpx = `\uFEFF<?xml version="1.0" encoding="UTF-8"?>
+<gpx:gpx xmlns:gpx="http://www.topografix.com/GPX/1/1" version="1.1">
+  <gpx:rte>
+    <gpx:name>Rute Android Komoot</gpx:name>
+    <gpx:rtept lat="-6.2000" lon="106.8000"><gpx:ele>12</gpx:ele></gpx:rtept>
+    <gpx:rtept lat="-6.2100" lon="106.8050"><gpx:ele>25</gpx:ele></gpx:rtept>
+  </gpx:rte>
+</gpx:gpx>`;
+
+    const parsed = parseGpxXml(namespacedGpx, "road");
+    expect(parsed.name).toBe("Rute Android Komoot");
+    expect(parsed.points.length).toBe(2);
+    expect(parsed.points[1].ele).toBe(25);
+  });
 });
 
 describe("Minetti (2002) GAP & Naismith equivalent distance", () => {

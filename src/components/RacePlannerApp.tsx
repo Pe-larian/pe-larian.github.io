@@ -252,12 +252,39 @@ export function RacePlannerApp() {
   const handleUploadGpxFile = useCallback(
     async (file: File) => {
       setUploadError(null);
+      if (file.size === 0) {
+        setUploadError(
+          "File GPX kosong atau tidak bisa dibaca dari aplikasi asal. Simpan file .gpx ke folder Downloads lalu pilih lagi."
+        );
+        return;
+      }
       if (file.size > 15 * 1024 * 1024) {
         setUploadError("Ukuran file terlalu besar (maksimal 15 MB).");
         return;
       }
       try {
-        const xmlText = await file.text();
+        let xmlText = "";
+        if (typeof file.text === "function") {
+          try {
+            xmlText = await file.text();
+          } catch {
+            xmlText = "";
+          }
+        }
+        if (!xmlText) {
+          xmlText = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () =>
+              resolve(typeof reader.result === "string" ? reader.result : "");
+            reader.onerror = () =>
+              reject(
+                new Error(
+                  "File tidak dapat dibaca browser. Coba salin file .gpx ke folder Downloads lalu pilih ulang."
+                )
+              );
+            reader.readAsText(file);
+          });
+        }
         const parsed = parseGpxXml(xmlText, metadata.discipline);
         const detectedTz = detectIndonesianTimezone(parsed.points[0]?.lon ?? 106.8);
         setPoints(parsed.points);
@@ -275,7 +302,7 @@ export function RacePlannerApp() {
             prev.isSample || !prev.raceName.trim() ? parsed.name : prev.raceName,
           timezone: detectedTz,
           isSample: false,
-          sourceFileName: file.name,
+          sourceFileName: file.name || "rute-pengguna.gpx",
         }));
       } catch (err) {
         setUploadError(
